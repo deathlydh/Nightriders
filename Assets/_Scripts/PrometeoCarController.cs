@@ -340,7 +340,7 @@ public class PrometeoCarController : MonoBehaviour
         localVelocityX = transform.InverseTransformDirection(carRigidbody.velocity).x;
         // Save the local velocity of the car in the z axis. Used to know if the car is going forward or backwards.
         localVelocityZ = transform.InverseTransformDirection(carRigidbody.velocity).z;
-        if (!isDrifting)
+       /* if (!isDrifting)
         {
             if (pointsCoroutine == null)
             {
@@ -362,7 +362,7 @@ public class PrometeoCarController : MonoBehaviour
         {
             CarSpeedUI();
            
-        }
+        } */
 
         //CAR PHYSICS
 
@@ -489,7 +489,35 @@ public class PrometeoCarController : MonoBehaviour
 
     }
 
-   
+    private void FixedUpdate()
+    {
+        if (!isDrifting)
+        {
+            if (pointsCoroutine == null)
+            {
+                pointsCoroutine = StartCoroutine(SavePointsAfterDelay());
+            }
+        }
+        else
+        {
+            if (pointsCoroutine != null)
+            {
+                StopCoroutine(pointsCoroutine);
+                pointsCoroutine = null;
+            }
+
+            AddPointsIfDrifting();
+        }
+
+        if (useUI)
+        {
+
+            CarSpeedUI();
+
+        }
+    }
+
+
     // This method converts the car speed data from float to string, and then set the text of the UI carSpeedText with this value.
     public void CarSpeedUI()
     {
@@ -1034,7 +1062,7 @@ public class PrometeoCarController : MonoBehaviour
         if (pauseMenu != null && !pauseMenu.isPaused && Time.timeScale != 0 && isDrifting && enableDriftPoints && !timerBeforeAds.showingAd)
         {
             // Начисляем очки за дрифт (может быть любая логика).
-            driftPoints += 0.1f; // Например, каждый раз начисляем 10 очков.
+            driftPoints += 0.5f; // Например, каждый раз начисляем 10 очков.
 
             // Округляем driftPoints до целого числа.
             int roundedPoints = Mathf.RoundToInt(driftPoints);
@@ -1141,7 +1169,7 @@ public class PrometeoCarController : MonoBehaviour
     {
         if (other.CompareTag("Crash"))
         {
-            AddCrashPoints(250); // Добавляем одно очко при столкновении с объектом "Crash"
+            AddCrashPoints(100); // Добавляем одно очко при столкновении с объектом "Crash"
         }
     }
    

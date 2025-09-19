@@ -203410,6 +203410,10 @@ PrefabInstance:
       value: 45
       objectReference: {fileID: 0}
     - target: {fileID: 1029933171810013230, guid: 607772c3c1ff54542b64aff492375174, type: 3}
+      propertyPath: useTouchControls
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1029933171810013230, guid: 607772c3c1ff54542b64aff492375174, type: 3}
       propertyPath: enableDriftPoints
       value: 1
       objectReference: {fileID: 0}
