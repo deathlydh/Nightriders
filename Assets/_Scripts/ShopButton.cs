@@ -1,6 +1,7 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.UI;
 using YG;
+using PlayerPrefs = RedefineYG.PlayerPrefs;
 
 public class ShopButton : MonoBehaviour
 {
@@ -64,11 +65,12 @@ public class ShopButton : MonoBehaviour
     {
         string localizedText = defaultText;
 
-        if (YandexGame.EnvironmentData.language == "ru")
+        // В PluginYG2 используем YG2.envir.language 
+        if (YG2.envir.language == "ru")
         {
             localizedText = russianText;
         }
-        else if (YandexGame.EnvironmentData.language == "tr")
+        else if (YG2.envir.language == "tr")
         {
             localizedText = turkishText;
         }

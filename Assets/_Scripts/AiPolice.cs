@@ -5,9 +5,9 @@ using UnityEngine.AI;
 
 public class AiPolice : MonoBehaviour
 {
-    public Transform player; // Ссылка на объект игрока
-    public float moveSpeed = 5.0f; // Скорость полицейской машины
-    public float rotationSpeed = 2.0f; // Скорость поворота
+    public Transform player; // пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ
+    public float moveSpeed = 5.0f; // пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ
+    public float rotationSpeed = 2.0f; // пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
     private NavMeshAgent agent;
     private Rigidbody rb;
 
@@ -19,17 +19,17 @@ public class AiPolice : MonoBehaviour
 
     void Update()
     {
-        // Направление к игроку
+        // пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅ
         Vector3 direction = player.position - transform.position;
         direction.Normalize();
 
-        // Поворот машины в направлении игрока
+        // пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ
         float angle = Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg;
         Quaternion rotation = Quaternion.Euler(new Vector3(0, angle, 0));
         transform.rotation = Quaternion.Slerp(transform.rotation, rotation, rotationSpeed * Time.deltaTime);
 
-        // Движение машины
-        rb.velocity = transform.forward * moveSpeed;
+        // пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ
+        rb.linearVelocity = transform.forward * moveSpeed;
         agent.SetDestination(player.position);
     }
 }

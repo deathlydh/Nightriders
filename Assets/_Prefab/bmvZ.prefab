@@ -58,6 +58,11 @@ MeshRenderer:
   m_ReflectionProbeUsage: 1
   m_RayTracingMode: 2
   m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
@@ -79,6 +84,7 @@ MeshRenderer:
   m_AutoUVMaxDistance: 0.5
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
@@ -125,7 +131,8 @@ AudioSource:
   m_Enabled: 1
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
-  m_audioClip: {fileID: 8300000, guid: 3b1734661591e2b4f9a41d5057c7fff3, type: 3}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 8300000, guid: 3b1734661591e2b4f9a41d5057c7fff3, type: 3}
   m_PlayOnAwake: 1
   m_Volume: 0.405
   m_Pitch: 0.75
@@ -269,6 +276,11 @@ MeshRenderer:
   m_ReflectionProbeUsage: 1
   m_RayTracingMode: 2
   m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
@@ -290,6 +302,7 @@ MeshRenderer:
   m_AutoUVMaxDistance: 0.5
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
@@ -491,6 +504,11 @@ MeshRenderer:
   m_ReflectionProbeUsage: 1
   m_RayTracingMode: 2
   m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
@@ -519,6 +537,7 @@ MeshRenderer:
   m_AutoUVMaxDistance: 0.5
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
@@ -652,6 +671,11 @@ MeshRenderer:
   m_ReflectionProbeUsage: 1
   m_RayTracingMode: 2
   m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
@@ -673,6 +697,7 @@ MeshRenderer:
   m_AutoUVMaxDistance: 0.5
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
@@ -688,9 +713,13 @@ GameObject:
   - component: {fileID: 2038398184611147853}
   - component: {fileID: 4635585284266222466}
   - component: {fileID: 2337076411281171653}
-  - component: {fileID: 8983011163768411755}
   - component: {fileID: 7081088330036455696}
   - component: {fileID: 752935295472239106}
+  - component: {fileID: 3319285820123304127}
+  - component: {fileID: 7420070564884974755}
+  - component: {fileID: 8696404184082070121}
+  - component: {fileID: 1439488165030281927}
+  - component: {fileID: 6042731088111111942}
   m_Layer: 0
   m_Name: bmvZ
   m_TagString: Untagged
@@ -725,10 +754,10 @@ Rigidbody:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5321604728118151835}
-  serializedVersion: 4
+  serializedVersion: 5
   m_Mass: 800
-  m_Drag: 0
-  m_AngularDrag: 0.05
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -766,61 +795,6 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.20845032, y: 0.124102265, z: 0.5062618}
   m_Center: {x: -0.004699707, y: 0.05395309, z: -0.0032396317}
---- !u!114 &8983011163768411755
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5321604728118151835}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c0fefceefe666bb4682b272ec8c5bdd0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  maxSpeed: 328
-  maxReverseSpeed: 186
-  accelerationMultiplier: 38
-  boost: 43
-  maxSteeringAngle: 35
-  steeringSpeed: 1
-  brakeForce: 350
-  decelerationMultiplier: 1
-  handbrakeDriftMultiplier: 10
-  bodyMassCenter: {x: 0, y: 0, z: 0}
-  frontLeftMesh: {fileID: 6044881472046428226}
-  frontLeftCollider: {fileID: 4295254468296667888}
-  frontRightMesh: {fileID: 5257827541183797224}
-  frontRightCollider: {fileID: 4938556652120888595}
-  rearLeftMesh: {fileID: 391373131832238912}
-  rearLeftCollider: {fileID: 7079192289431779198}
-  rearRightMesh: {fileID: 2568702066241865644}
-  rearRightCollider: {fileID: 7843074201505239073}
-  useEffects: 1
-  RLWParticleSystem: {fileID: 7587360802368884585}
-  RRWParticleSystem: {fileID: 5078554678797281513}
-  RLWTireSkid: {fileID: 481707728902162628}
-  RRWTireSkid: {fileID: 8089817428119714440}
-  nitroParticleSystem: {fileID: 0}
-  useUI: 0
-  carSpeedText: {fileID: 0}
-  driftPointsText: {fileID: 0}
-  savedScore: {fileID: 0}
-  useSounds: 0
-  carEngineSound: {fileID: 1016148198775866235}
-  tireScreechSound: {fileID: 6739335516153200114}
-  nitroBoostSound: {fileID: 0}
-  useTouchControls: 0
-  throttleButton: {fileID: 0}
-  reverseButton: {fileID: 0}
-  turnRightButton: {fileID: 0}
-  turnLeftButton: {fileID: 0}
-  handbrakeButton: {fileID: 0}
-  carSpeed: 0
-  isDrifting: 0
-  isTractionLocked: 0
-  driftPoints: 0
-  uiUpdateInterval: 1e+9
 --- !u!114 &7081088330036455696
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -852,6 +826,102 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4d871a9aa7afed744a518678e374d407, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &3319285820123304127
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5321604728118151835}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a3fcb2fd29b3494982fc3c5e592fb6f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CarInputHandler
+  useTouchControls: 0
+  throttlePTI: {fileID: 0}
+  reversePTI: {fileID: 0}
+  turnRightPTI: {fileID: 0}
+  turnLeftPTI: {fileID: 0}
+  handbrakePTI: {fileID: 0}
+--- !u!114 &7420070564884974755
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5321604728118151835}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 503f593566502f8479a1cae76effca35, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CarEngine
+  config: {fileID: 11400000, guid: ee07dc234d72796418225699258ab7fb, type: 2}
+  inputHandler: {fileID: 3319285820123304127}
+  carSpeedVariable: {fileID: 11400000, guid: 6fd6071175667044d81e157a8456825b, type: 2}
+  frontLeftCollider: {fileID: 4295254468296667888}
+  frontRightCollider: {fileID: 4938556652120888595}
+  rearLeftCollider: {fileID: 7079192289431779198}
+  rearRightCollider: {fileID: 7843074201505239073}
+  frontLeftMesh: {fileID: 6044881472046428226}
+  frontRightMesh: {fileID: 5257827541183797224}
+  rearLeftMesh: {fileID: 391373131832238912}
+  rearRightMesh: {fileID: 2568702066241865644}
+--- !u!114 &8696404184082070121
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5321604728118151835}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 92510f45789ea5f4199697845845357d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CarDriftController
+  config: {fileID: 11400000, guid: ee07dc234d72796418225699258ab7fb, type: 2}
+  inputHandler: {fileID: 3319285820123304127}
+  carEngine: {fileID: 7420070564884974755}
+--- !u!114 &1439488165030281927
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5321604728118151835}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1bd1df0ce042bfb4baa0e2232d0f5cf8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CarPointsManager
+  driftController: {fileID: 8696404184082070121}
+  config: {fileID: 11400000, guid: ee07dc234d72796418225699258ab7fb, type: 2}
+  driftPointsVariable: {fileID: 11400000, guid: aff173dc7e9cd0648a8b8f0addfc4aa4, type: 2}
+  savedPointsVariable: {fileID: 11400000, guid: 1b32a5325fce9bd4ab692075a2f40c55, type: 2}
+  crashPointsVariable: {fileID: 11400000, guid: 04949ce1f7a1d3d4095e8b82faa2231e, type: 2}
+--- !u!114 &6042731088111111942
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5321604728118151835}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a61011e4964bc2a47bdff2bd42bb9fba, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CarEffectsAudio
+  driftController: {fileID: 8696404184082070121}
+  inputHandler: {fileID: 3319285820123304127}
+  refRb: {fileID: 4635585284266222466}
+  RLWParticleSystem: {fileID: 7587360802368884585}
+  RRWParticleSystem: {fileID: 5078554678797281513}
+  RLWTireSkid: {fileID: 481707728902162628}
+  RRWTireSkid: {fileID: 8089817428119714440}
+  nitroParticleSystem: {fileID: 0}
+  carEngineSound: {fileID: 1016148198775866235}
+  tireScreechSound: {fileID: 6739335516153200114}
+  nitroBoostSound: {fileID: 0}
 --- !u!1 &5345207040360925500
 GameObject:
   m_ObjectHideFlags: 0
@@ -1087,6 +1157,11 @@ MeshRenderer:
   m_ReflectionProbeUsage: 1
   m_RayTracingMode: 2
   m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
@@ -1108,6 +1183,7 @@ MeshRenderer:
   m_AutoUVMaxDistance: 0.5
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
@@ -1154,7 +1230,8 @@ AudioSource:
   m_Enabled: 1
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
-  m_audioClip: {fileID: 8300000, guid: f632e2ace80a32e47a2c531f64901a50, type: 3}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 8300000, guid: f632e2ace80a32e47a2c531f64901a50, type: 3}
   m_PlayOnAwake: 0
   m_Volume: 0.304
   m_Pitch: 1

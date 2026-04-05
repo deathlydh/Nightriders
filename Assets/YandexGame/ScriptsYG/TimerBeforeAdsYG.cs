@@ -1,141 +1,137 @@
 ﻿using System.Collections;
 using UnityEngine;
 using UnityEngine.Events;
-using UnityEngine.UI;
-using YG;
 
-public class TimerBeforeAdsYG : MonoBehaviour
+namespace YG
 {
-    [SerializeField, Tooltip("Объект таймера перед показом рекламы. Он будет активироваться и деактивироваться в нужное время.")]
-    private GameObject secondsPanelObject;
-    [SerializeField, Tooltip("Массив объектов, которые будут показываться по очереди через секунду. Сколько объектов вы поместите в массив, столько секунд будет отчитываться перед показом рекламы.\n\nНапример, поместите в массив три объекта: певый с текстом '3', второй с текстом '2', третий с текстом '1'.\nВ таком случае произойдёт отчет трёх секунд с показом объектов с цифрами перед рекламой.")]
-    private GameObject[] secondObjects;
-
-    [SerializeField, Tooltip("Работа таймера в реальном времени, независимо от time scale.")]
-    private bool realtimeSeconds;
-
-    [Space(20)]
-    [SerializeField]
-    private UnityEvent onShowTimer;
-    [SerializeField]
-    private UnityEvent onHideTimer;
-
-    [SerializeField] private Button continueButton;
-    [SerializeField] private VolumeController volumeController;
-
-    public bool showingAd = false; // Переменная для отслеживания статуса показа рекламы
-
-    private void Start()
+    public class TimerBeforeAdsYG : MonoBehaviour
     {
-        continueButton.onClick.AddListener(ContinueGame);
-        if (secondsPanelObject)
-            secondsPanelObject.SetActive(false);
+#if RU_YG2
+        [Tooltip("Объект таймера перед показом рекламы. Он будет активироваться и деактивироваться в нужное время.")]
+#else
+        [Tooltip("The timer object before the ad is shown. It will activate and deactivate at the right time.")]
+#endif
+        [SerializeField]
+        private GameObject secondsPanelObject;
+#if RU_YG2
+        [Tooltip("Массив объектов, которые будут показываться по очереди через секунду. Сколько объектов вы поместите в массив, столько секунд будет отчитываться перед показом рекламы.\n\nНапример, поместите в массив три объекта: певый с текстом '3', второй с текстом '2', третий с текстом '1'.\nВ таком случае произойдёт отчет трёх секунд с показом объектов с цифрами перед рекламой.")]
+#else
+        [Tooltip("An array of objects that will be displayed in turn in a second. How many objects you put in the array will be reported for as many seconds before the ad is shown.\n\nFor example, put three objects in the array: the left with the text '3', the second with the text '2', the third with the text '1'.\nIn this case, a three-second report will occur showing objects with numbers before advertising.")]
+#endif
+        [SerializeField]
+        private GameObject[] secondObjects;
 
-        for (int i = 0; i < secondObjects.Length; i++)
-            secondObjects[i].SetActive(false);
+        [Space(20)]
+        [SerializeField] private UnityEvent onShowTimer;
+        [SerializeField] private UnityEvent onHideTimer;
 
-        if (secondObjects.Length > 0)
-            StartCoroutine(CheckTimerAd());
-        else
-            Debug.LogError("Fill in the array 'secondObjects'");
-    }
+        private int objSecCounter;
+        private Coroutine checkTimerAdCoroutine, timerAdShowCoroutine, backupTimerClosureCoroutine;
 
-    private void ContinueGame()
-    {
-        Time.timeScale = 1;
-        continueButton.gameObject.SetActive(false);
-    }
-
-    IEnumerator CheckTimerAd()
-    {
-        bool checking = true;
-        while (checking)
+        private void OnEnable()
         {
-            if (YandexGame.timerShowAd >= YandexGame.Instance.infoYG.fullscreenAdInterval)
+            YG2.onOpenAnyAdv += RestartTimer;
+            RestartTimer();
+        }
+
+        private void OnDisable()
+        {
+            YG2.onOpenAnyAdv -= RestartTimer;
+        }
+
+        IEnumerator CheckTimerAd()
+        {
+            while (true)
             {
-                Time.timeScale = 0;
-                onShowTimer?.Invoke();
-                showingAd = true; // Устанавливаем флаг показа рекламы
-                if (secondsPanelObject)
-                    secondsPanelObject.SetActive(true);
-
-                StartCoroutine(TimerAdShow());
-
-                // Остановка музыки
-                if (volumeController != null)
-                {
-                    volumeController.sliderObject.SetActive(false);
-                    volumeController.mixer.SetFloat(volumeController.volumeParameter, -80f); // Устанавливаем минимальное значение громкости (-80dB), чтобы выключить звук.
-                }
-                yield return checking = false;
-            }
-
-            if (!realtimeSeconds)
                 yield return new WaitForSeconds(1.0f);
-            else
-                yield return new WaitForSecondsRealtime(1.0f);
-        }
-    }
 
-    int objSecCounter;
-    IEnumerator TimerAdShow()
-    {
-        while (showingAd)
-        {
-            if (objSecCounter < secondObjects.Length)
-            {
-                for (int i2 = 0; i2 < secondObjects.Length; i2++)
-                    secondObjects[i2].SetActive(false);
-
-                secondObjects[objSecCounter].SetActive(true);
-                objSecCounter++;
-
-                if (!realtimeSeconds)
-                    yield return new WaitForSeconds(1.0f);
-                else
-                    yield return new WaitForSecondsRealtime(1.0f);
-            }
-
-            if (objSecCounter == secondObjects.Length)
-            {
-                YandexGame.FullscreenShow();
-                continueButton.gameObject.SetActive(true);
-                StartCoroutine(BackupTimerClosure());
-
-                while (!YandexGame.nowFullAd)
-                    yield return null;
-
-                secondsPanelObject.SetActive(false);
-                onHideTimer?.Invoke();
-                objSecCounter = 0;
-                StartCoroutine(CheckTimerAd());
-                showingAd = false; // Сбрасываем флаг показа рекламы
-
-                // Возобновление музыки
-                if (volumeController != null)
+                if (YG2.isTimerAdvCompleted && !YG2.nowAdsShow)
                 {
-                    volumeController.sliderObject.SetActive(true);
-                    volumeController.mixer.SetFloat(volumeController.volumeParameter, volumeController._volumeValue); // Устанавливаем предыдущее значение громкости.
+                    onShowTimer?.Invoke();
+                    objSecCounter = 0;
+
+                    if (secondsPanelObject)
+                        secondsPanelObject.SetActive(true);
+
+                    YG2.PauseGame(true);
+
+                    timerAdShowCoroutine = StartCoroutine(TimerAdShow());
+                    checkTimerAdCoroutine = null;
+                    yield break;
                 }
             }
         }
-    }
 
-    IEnumerator BackupTimerClosure()
-    {
-        if (!realtimeSeconds)
-            yield return new WaitForSeconds(2.5f);
-        else
-            yield return new WaitForSecondsRealtime(2.5f);
+        IEnumerator TimerAdShow()
+        {
+            while (true)
+            {
+                if (objSecCounter < secondObjects.Length)
+                {
+                    for (int i2 = 0; i2 < secondObjects.Length; i2++)
+                        secondObjects[i2].SetActive(false);
 
-        if (objSecCounter != 0)
+                    secondObjects[objSecCounter].SetActive(true);
+                    objSecCounter++;
+
+                    yield return new WaitForSecondsRealtime(1.0f);
+                }
+
+                if (objSecCounter == secondObjects.Length)
+                {
+                    YG2.InterstitialAdvShow();
+                    backupTimerClosureCoroutine = StartCoroutine(BackupTimerClosure());
+
+                    while (!YG2.nowInterAdv)
+                        yield return null;
+
+                    RestartTimer();
+                    yield break;
+                }
+            }
+        }
+
+        IEnumerator BackupTimerClosure()
+        {
+            yield return new WaitForSecondsRealtime(2f);
+
+            if (objSecCounter != 0)
+            {
+                RestartTimer();
+                YG2.PauseGame(false);
+            }
+
+            backupTimerClosureCoroutine = null;
+        }
+
+        private void RestartTimer()
         {
             secondsPanelObject.SetActive(false);
+            foreach (var obj in secondObjects)
+                obj.SetActive(false);
+
             onHideTimer?.Invoke();
             objSecCounter = 0;
-            StopCoroutine(TimerAdShow());
+
+            if (checkTimerAdCoroutine == null)
+            {
+                if (secondObjects.Length > 0)
+                    checkTimerAdCoroutine = StartCoroutine(CheckTimerAd());
+                else
+                    Debug.LogError("Fill in the array 'secondObjects'");
+            }
+
+            if (timerAdShowCoroutine != null)
+            {
+                StopCoroutine(timerAdShowCoroutine);
+                timerAdShowCoroutine = null;
+            }
+
+            if (backupTimerClosureCoroutine != null)
+            {
+                StopCoroutine(backupTimerClosureCoroutine);
+                backupTimerClosureCoroutine = null;
+            }
         }
     }
-
-
 }

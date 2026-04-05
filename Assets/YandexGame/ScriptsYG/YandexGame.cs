@@ -1,10 +1,10 @@
 using UnityEngine;
-using System.Runtime.InteropServices;
 using UnityEngine.Events;
 using System;
-using UnityEngine.SceneManagement;
-using YG.Utils.LB;
-using YG.Utils.Pay;
+using System.Collections.Generic;
+#if PLUGIN_YG_2
+using YG.Insides;
+#endif
 
 namespace YG
 {
@@ -12,9 +12,9 @@ namespace YG
     [DefaultExecutionOrder(-100)]
     public partial class YandexGame : MonoBehaviour
     {
-        public InfoYG infoYG;
         [Tooltip("Объект YandexGame не будет удаляться при смене сцены. При выборе опции singleton, объект YandexGame необходимо поместить только на одну сцену, которая первая загружается при запуске игры.")]
         public bool singleton;
+
         [Space(10)]
         public UnityEvent ResolvedAuthorization;
         public UnityEvent RejectedAuthorization;
@@ -35,45 +35,154 @@ namespace YG
         public UnityEvent PromptFail;
         public UnityEvent ReviewDo;
 
-        #region Data Fields
-        public static bool auth { get => _auth; }
-        public static bool SDKEnabled { get => _SDKEnabled; }
-        public static bool initializedLB { get => _initializedLB; }
-
+        public static YandexGame Instance;
+        public static Action GetDataEvent;
+        public static bool SDKEnabled
+        {
+#if PLUGIN_YG_2
+            get => YG2.isSDKEnabled;
+#else
+            get => false;
+#endif
+        }
         public static bool nowAdsShow
+        {
+#if PLUGIN_YG_2
+            get => YG2.nowAdsShow;
+#else
+            get => false;
+#endif
+        }
+        public static bool nowFullAd
+        {
+#if PLUGIN_YG_2
+            get => YG2.nowInterAdv;
+#else
+            get => false;
+#endif
+        }
+        public static bool nowVideoAd
+        {
+#if PLUGIN_YG_2
+            get => YG2.nowRewardAdv;
+#else
+            get => false;
+#endif
+        }
+        public static bool auth
         {
             get
             {
-                if (nowFullAd || nowVideoAd)
-                    return true;
-                else
-                    return false;
+#if Authorization_yg
+                return YG2.player.auth;
+#else
+                return false;
+#endif
+            }
+        }
+        public static string playerName
+        {
+            get
+            {
+#if Authorization_yg
+                return YG2.player.name;
+#else
+                return "unauthorized";
+#endif
+            }
+        }
+        public static string playerId
+        {
+            get
+            {
+#if Authorization_yg
+                return YG2.player.id;
+#else
+                return string.Empty;
+#endif
+            }
+        }
+        public static string playerPhoto
+        {
+            get
+            {
+#if Authorization_yg
+                return YG2.player.photo;
+#else
+                return string.Empty;
+#endif
             }
         }
 
-        private static bool _auth;
-        private static bool _SDKEnabled;
-        private static bool _initializedLB;
-
-        public static bool nowFullAd;
-        public static bool nowVideoAd;
-        public static JsonEnvironmentData EnvironmentData = new JsonEnvironmentData();
-        public static YandexGame Instance;
-        public static Action onAdNotification;
-        public static Action GetDataEvent;
-        #endregion Data Fields
-
-        #region Methods
-        private void OnEnable()
+        public class JsonEnvironmentData
         {
-            if (singleton)
-                SceneManager.sceneLoaded += OnSceneLoaded;
+            public string language = "ru";
+            public string domain = "ru";
+            public string deviceType = "desktop";
+            public bool isMobile;
+            public bool isDesktop = true;
+            public bool isTablet;
+            public bool isTV;
+            public string appID;
+            public string browserLang;
+            public string payload;
+            public string platform = "Win32";
+            public string browser = "Other";
         }
-        private void OnDisable()
+        public static JsonEnvironmentData EnvironmentData
         {
-            if (singleton)
-                SceneManager.sceneLoaded -= OnSceneLoaded;
+            get
+            {
+#if EnvirData_yg
+                return new JsonEnvironmentData
+                {
+                    language = YG2.envir.language,
+                    domain = YG2.envir.domain,
+                    deviceType = YG2.envir.deviceType,
+                    isMobile = YG2.envir.isMobile,
+                    isDesktop = YG2.envir.isDesktop,
+                    isTablet = YG2.envir.isTablet,
+                    isTV = YG2.envir.isTV,
+                    appID = YG2.envir.appID,
+                    browserLang = YG2.envir.browserLang,
+                    payload = YG2.envir.payload,
+                    platform = YG2.envir.platform,
+                    browser = YG2.envir.browser
+                };
+#else
+                return new JsonEnvironmentData();
+#endif
+            }
         }
+
+        public static string lang
+        {
+            get
+            {
+#if Localization_yg
+                return YG2.lang;
+#else
+                return "ru";
+#endif
+            }
+        }
+        public static Action<string> SwitchLangEvent;
+
+        public static Action OpenFullAdEvent;
+        public static Action CloseFullAdEvent;
+        public static Action OpenVideoEvent;
+        public static Action CloseVideoEvent;
+        public static Action<int> RewardVideoEvent;
+
+#if Storage_yg
+        public static SavesYG savesData
+        {
+            get => YG2.saves;
+            set => YG2.saves = value;
+        }
+#else
+        public static SavesYG savesData = new SavesYG();
+#endif
 
         private void Awake()
         {
@@ -96,789 +205,407 @@ namespace YG
             {
                 Instance = this;
             }
-
-            if (!_SDKEnabled)
-                CallInitYG();
         }
 
-        [DllImport("__Internal")]
-        private static extern void InitGame_js();
-
-        [DllImport("__Internal")]
-        private static extern void StaticRBTDeactivate();
-
-        private void Start()
+        private void OnEnable()
         {
-            if (infoYG.AdWhenLoadingScene)
-                FullscreenShow();
-
-#if !UNITY_EDITOR
-            if (!infoYG.staticRBTInGame)
-                StaticRBTDeactivate();
+#if PLUGIN_YG_2
+            YG2.onGetSDKData += OnGetSDKData;
 #endif
-            if (!_SDKEnabled)
-            {
-                if (infoYG.leaderboardEnable)
-                {
-#if !UNITY_EDITOR
-                    Debug.Log("Init Leaderbords inGame");
-                    _InitLeaderboard();
-#else
-                    InitializedLB();
+#if InterstitialAdv_yg
+            YG2.onOpenInterAdv += OnOpenInterAdv;
+            YG2.onCloseInterAdv += OnCloseInterAdv;
+            YG2.onErrorInterAdv += OnErrorInterAdv;
 #endif
-                }
-                GetPayments();
-
-                CallStartYG();
-                _SDKEnabled = true;
-                GetDataInvoke();
-#if !UNITY_EDITOR
-                InitGame_js();
+#if RewardedAdv_yg
+            YG2.onOpenRewardedAdv += OnOpenRewardedAdv;
+            YG2.onCloseRewardedAdv += OnCloseRewardedAdv;
+            YG2.onRewardAdv += OnRewardAdv;
+            YG2.onErrorRewardedAdv += OnErrorRewardedAdv;
 #endif
-            }
-        }
-
-        static void Message(string message)
-        {
-            if (Instance.infoYG.debug) 
-                Debug.Log(message);
-        }
-
-        public static void GetDataInvoke()
-        {
-            if (_SDKEnabled)
-                GetDataEvent?.Invoke();
-        }
-
-        private static bool firstSceneLoad = true;
-        private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
-        {
-            if (firstSceneLoad)
-                firstSceneLoad = false;
-            else if (infoYG.AdWhenLoadingScene)
-                _FullscreenShow();
-        }  
-
-        #region For ECS
-#if UNITY_EDITOR
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        private static void ResetStatic()
-        {
-            _SDKEnabled = false;
-            _auth = false;
-            _initializedLB = false;
-            _playerName = "unauthorized";
-            _playerId = null;
-            _playerPhoto = null;
-            _photoSize = "medium";
-            nowFullAd = false;
-            nowVideoAd = false;
-            savesData = new SavesYG();
-            EnvironmentData = new JsonEnvironmentData();
-            purchases = new Purchase[0];
-            Instance = null;
-            timerShowAd = 0;
-            GetDataEvent = null;
-            onResetProgress = null;
-            SwitchLangEvent = null;
-            OpenFullAdEvent = null;
-            CloseFullAdEvent = null;
-            ErrorFullAdEvent = null;
-            OpenVideoEvent = null;
-            CloseVideoEvent = null;
-            RewardVideoEvent = null;
-            ErrorVideoEvent = null;
-            onGetLeaderboard = null;
-            GetPaymentsEvent = null;
-            PurchaseSuccessEvent = null;
-            PurchaseFailedEvent = null;
-            ReviewSentEvent = null;
-            PromptSuccessEvent = null;
-            PromptFailEvent = null;
-            onAdNotification = null;
-        }
+#if Payments_yg
+            YG2.onPurchaseSuccess += OnPurchaseSuccess;
+            YG2.onPurchaseFailed += OnPurchaseFailed;
 #endif
-        #endregion For ECS
-
-        #endregion Methods
-
-        
-
-        // Sending messages
-
-        #region Init Leaderboard
-        [DllImport("__Internal")]
-        private static extern void InitLeaderboard();
-
-        public void _InitLeaderboard()
-        {
-#if !UNITY_EDITOR
-            InitLeaderboard();
+#if Review_yg
+            YG2.onReviewSent += OnReviewSent;
 #endif
-#if UNITY_EDITOR
-            Message("Initialization Leaderboards");
+#if GameLabel_yg
+            YG2.onGameLabelSuccess += OnGameLabelSuccess;
+            YG2.onGameLabelFail += OnGameLabelFail;
+#endif
+#if Localization_yg
+            YG2.onSwitchLang += OnSwitchLang;
 #endif
         }
-        #endregion Init Leaderboard
 
-        #region Fullscren Ad Show
-        [DllImport("__Internal")]
-        private static extern void FullAdShow();
+        private void OnDisable()
+        {
+#if PLUGIN_YG_2
+            YG2.onGetSDKData -= OnGetSDKData;
+#endif
+#if InterstitialAdv_yg
+            YG2.onOpenInterAdv -= OnOpenInterAdv;
+            YG2.onCloseInterAdv -= OnCloseInterAdv;
+            YG2.onErrorInterAdv -= OnErrorInterAdv;
+#endif
+#if RewardedAdv_yg
+            YG2.onOpenRewardedAdv -= OnOpenRewardedAdv;
+            YG2.onCloseRewardedAdv -= OnCloseRewardedAdv;
+            YG2.onRewardAdv -= OnRewardAdv;
+            YG2.onErrorRewardedAdv -= OnErrorRewardedAdv;
+#endif
+#if Payments_yg
+            YG2.onPurchaseSuccess -= OnPurchaseSuccess;
+            YG2.onPurchaseFailed -= OnPurchaseFailed;
+#endif
+#if Review_yg
+            YG2.onReviewSent -= OnReviewSent;
+#endif
+#if GameLabel_yg
+            YG2.onGameLabelSuccess -= OnGameLabelSuccess;
+            YG2.onGameLabelFail -= OnGameLabelFail;
+#endif
+#if Localization_yg
+            YG2.onSwitchLang -= OnSwitchLang;
+#endif
+        }
 
+        private void OnGetSDKData()
+        {
+            GetDataEvent?.Invoke();
+#if Authorization_yg
+            if (YG2.player.auth)
+                ResolvedAuthorization?.Invoke();
+            else
+                RejectedAuthorization?.Invoke();
+#endif
+        }
+        public void _GameReadyAPI()
+        {
+#if PLUGIN_YG_2
+            YG2.GameReadyAPI();
+#endif
+        }
+        public void _GameplayStart()
+        {
+#if PLUGIN_YG_2
+            YG2.GameplayStart();
+#endif
+        }
+        public void _GameplayStop()
+        {
+#if PLUGIN_YG_2
+            YG2.GameplayStop();
+#endif
+        }
+        public static void GameReadyAPI()
+        {
+#if PLUGIN_YG_2
+            YG2.GameReadyAPI();
+#endif
+        }
+        public static void GameplayStart()
+        {
+#if PLUGIN_YG_2
+            YG2.GameplayStart();
+#endif
+        }
+        public static void GameplayStop()
+        {
+#if PLUGIN_YG_2
+            YG2.GameplayStop();
+#endif
+        }
+
+        public static void FullscreenShow()
+        {
+#if InterstitialAdv_yg
+            YG2.InterstitialAdvShow();
+#endif
+        }
         public void _FullscreenShow()
         {
-            if (!nowAdsShow && timerShowAd >= infoYG.fullscreenAdInterval)
-            {
-                timerShowAd = 0;
-                onAdNotification?.Invoke();
-#if !UNITY_EDITOR
-                FullAdShow();
-#else
-                Message("Fullscren Ad");
-                FullAdInEditor();
+#if InterstitialAdv_yg
+            YG2.InterstitialAdvShow();
 #endif
-            }
-            else
-            {
-                Message($"До запроса к показу рекламы в середине игры {(infoYG.fullscreenAdInterval - timerShowAd).ToString("00.0")} сек.");
-            }
         }
 
-        public static void FullscreenShow() => Instance._FullscreenShow();
-
-#if UNITY_EDITOR
-        private void FullAdInEditor()
+#if InterstitialAdv_yg
+        private void OnOpenInterAdv()
         {
-            GameObject obj = new GameObject { name = "TestFullAd" };
-            DontDestroyOnLoad(obj);
-            Insides.CallingAnEvent call = obj.AddComponent(typeof(Insides.CallingAnEvent)) as Insides.CallingAnEvent;
-            call.StartCoroutine(call.CallingAd(infoYG.durationOfAdSimulation));
+            OpenFullscreenAd?.Invoke();
+            OpenFullAdEvent?.Invoke();
         }
+        private void OnCloseInterAdv()
+        {
+            CloseFullscreenAd?.Invoke();
+            CloseFullAdEvent?.Invoke();
+        }
+        private void OnErrorInterAdv() => ErrorFullscreenAd?.Invoke();
 #endif
-        #endregion Fullscren Ad Show
-
-        #region Rewarded Video Show
-        [DllImport("__Internal")]
-        private static extern void RewardedShow(int id);
-
+        public static void RewVideoShow(int id)
+        {
+#if RewardedAdv_yg
+            YG2.RewardedAdvShow(id.ToString());
+#endif
+        }
         public void _RewardedShow(int id)
         {
-            Message("Rewarded Ad Show");
-
-            if (!nowFullAd && !nowVideoAd)
-            {
-                onAdNotification?.Invoke();
-#if !UNITY_EDITOR
-                RewardedShow(id);
-#else
-                AdRewardInEditor(id);
-#endif
-            }
-        }
-
-        public static void RewVideoShow(int id) => Instance._RewardedShow(id);
-
-#if UNITY_EDITOR
-        private void AdRewardInEditor(int id)
-        {
-            GameObject obj = new GameObject { name = "TestVideoAd" };
-            DontDestroyOnLoad(obj);
-            Insides.CallingAnEvent call = obj.AddComponent(typeof(Insides.CallingAnEvent)) as Insides.CallingAnEvent;
-            call.StartCoroutine(call.CallingAd(infoYG.durationOfAdSimulation, id));
-        }
-#endif
-        #endregion Rewarded Video Show
-
-        #region URL
-        [DllImport("__Internal")]
-        private static extern void OpenURL(string url);
-
-        public static void OnURL(string url)
-        {
-            try
-            {
-                OpenURL(url);
-            }
-            catch (Exception error)
-            {
-                Debug.LogError("The first method of following the link failed! Error:\n" + error + "\nInstead of the first method, let's try to call the second method 'Application.OpenURL'");
-                Application.OpenURL(url);
-            }
-        }
-
-        public void _OnURL_Yandex_DefineDomain(string url)
-        {
-            url = "https://yandex." + EnvironmentData.domain + "/games/" + url;
-            Message("URL Transition (yandexGames.DefineDomain) url: " + url);
-#if !UNITY_EDITOR
-            if (EnvironmentData.domain != null && EnvironmentData.domain != "")
-            {
-                OnURL(url);
-            }
-            else Debug.LogError("OnURL_Yandex_DefineDomain: Domain not defined!");
-#else
-            Application.OpenURL(url);
+#if RewardedAdv_yg
+            YG2.RewardedAdvShow(id.ToString());
 #endif
         }
-
-        public void _OnAnyURL(string url)
+#if RewardedAdv_yg
+        private void OnOpenRewardedAdv()
         {
-            Message("Any URL Transition. url: " + url);
-#if !UNITY_EDITOR
-            OnURL(url);
-#else
-            Application.OpenURL(url);
+            OpenVideoAd?.Invoke();
+            OpenVideoEvent?.Invoke();
+        }
+        private void OnCloseRewardedAdv()
+        {
+            CloseVideoAd?.Invoke();
+            CloseVideoEvent?.Invoke();
+        }
+        private void OnRewardAdv(string id)
+        {
+            RewardVideoAd?.Invoke();
+            RewardVideoEvent?.Invoke(int.Parse(id));
+        }
+        private void OnErrorRewardedAdv() => ErrorVideoAd?.Invoke();
 #endif
-        }
-        #endregion URL
-
-        #region Leaderboard
-        [DllImport("__Internal")]
-        private static extern void SetLeaderboardScores(string nameLB, int score);
-
-        public static void NewLeaderboardScores(string nameLB, int score)
-        {
-            if (Instance.infoYG.leaderboardEnable && auth)
-            {
-                if (Instance.infoYG.saveScoreAnonymousPlayers == false &&
-                    playerName == "anonymous")
-                    return;
-
-#if !UNITY_EDITOR
-                Message("New Liderboard Record: " + score);
-                SetLeaderboardScores(nameLB, score);
-#else
-                Message($"New Liderboard '{nameLB}' Record: {score}");
-#endif
-            }
-        }
-
-        public static void NewLBScoreTimeConvert(string nameLB, float secondsScore)
-        {
-            if (Instance.infoYG.leaderboardEnable && auth)
-            {
-                if (Instance.infoYG.saveScoreAnonymousPlayers == false &&
-                    playerName == "anonymous")
-                    return;
-
-                int result;
-                int indexComma = secondsScore.ToString().IndexOf(",");
-
-                if (secondsScore < 1)
-                {
-                    Debug.LogError("You can't record a record below zero!");
-                    return;
-                }
-                else if (indexComma <= 0)
-                {
-                    result = (int)(secondsScore);
-                }
-                else
-                {
-                    string rec = secondsScore.ToString();
-                    string sec = rec.Remove(indexComma);
-                    string milSec = rec.Remove(0, indexComma + 1);
-                    if (milSec.Length > 3) milSec = milSec.Remove(3);
-                    else if (milSec.Length == 2) milSec += "0";
-                    else if (milSec.Length == 1) milSec += "00";
-                    rec = sec + milSec;
-                    result = int.Parse(rec);
-                }
-
-                NewLeaderboardScores(nameLB, result);
-            }
-        }
-
-        [DllImport("__Internal")]
-        private static extern void GetLeaderboardScores(string nameLB, int maxQuantityPlayers, int quantityTop, int quantityAround, string photoSizeLB, bool auth);
-
-        public static void GetLeaderboard(string nameLB, int maxQuantityPlayers, int quantityTop, int quantityAround, string photoSizeLB)
-        {
-            void NoData()
-            {
-                LBData lb = new LBData()
-                {
-                    technoName = nameLB,
-                    entries = "no data",
-                    players = new LBPlayerData[1]
-                    {
-                        new LBPlayerData()
-                        {
-                            name = "no data",
-                            photo = null
-                        }
-                    }
-                };
-                onGetLeaderboard?.Invoke(lb);
-            }
-
-#if !UNITY_EDITOR
-            if (Instance.infoYG.leaderboardEnable)
-            {
-                Message("Get Leaderboard");
-                GetLeaderboardScores(nameLB, maxQuantityPlayers, quantityTop, quantityAround, photoSizeLB, _auth);
-            }
-            else
-            {
-                NoData();
-            }
-#else
-            Message("Get Leaderboard - " + nameLB);
-
-            if (Instance.infoYG.leaderboardEnable)
-            {
-                int indexLB = -1;
-                LBData[] lb = Instance.infoYG.leaderboardSimulation;
-                for (int i = 0; i < lb.Length; i++)
-                {
-                    if (nameLB == lb[i].technoName)
-                    {
-                        indexLB = i;
-                        break;
-                    }
-                }
-
-                if (indexLB >= 0)
-                    onGetLeaderboard?.Invoke(lb[indexLB]);
-                else
-                    NoData();
-            }
-            else
-            {
-                NoData();
-            }
-#endif
-        }
-        #endregion Leaderboard
-
-        #region Payments
-        [DllImport("__Internal")]
-        private static extern void BuyPaymentsInternal(string id);
-
-        public static void BuyPayments(string id)
-        {
-#if !UNITY_EDITOR
-            BuyPaymentsInternal(id);
-#else
-            Message($"Buy Payment. ID: {id}");
-            Instance.OnPurchaseSuccess(id);
-#endif
-        }
-
-        public void _BuyPayments(string id) => BuyPayments(id);
-
-
-        [DllImport("__Internal")]
-        private static extern void GetPaymentsInternal();
-
-        public static void GetPayments()
-        {
-            Message("Get Payments");
-#if !UNITY_EDITOR
-            GetPaymentsInternal();
-#else
-            Instance.PaymentsEntries("");
-#endif
-        }
-
-        public void _GetPayments() => GetPayments();
-
-        public static Purchase PurchaseByID(string ID)
-        {
-            for (int i = 0; i < purchases.Length; i++)
-            {
-                if (purchases[i].id == ID)
-                {
-                    return purchases[i];
-                }
-            }
-
-            return null;
-        }
-
-        [DllImport("__Internal")]
-        private static extern void ConsumePurchaseInternal(string id);
-
-        public static void ConsumePurchaseByID(string id)
-        {
-#if !UNITY_EDITOR
-            ConsumePurchaseInternal(id);
-#endif
-        }
-
-        [DllImport("__Internal")]
-        private static extern void ConsumePurchasesInternal();
-
-        public static void ConsumePurchases()
-        {
-#if !UNITY_EDITOR
-            ConsumePurchasesInternal();
-#endif
-        }
-
-        #endregion Payments
-
-        #region Review Show
-        [DllImport("__Internal")]
-        private static extern void ReviewInternal();
-
-        public void _ReviewShow(bool authDialog)
-        {
-            Message("Review");
-#if !UNITY_EDITOR
-            if (authDialog)
-            {
-                if (_auth) ReviewInternal();
-                else _OpenAuthDialog();
-            }
-            else ReviewInternal();
-#else
-            ReviewSent("true");
-#endif
-        }
-
-        public static void ReviewShow(bool authDialog)
-        {
-            Instance._ReviewShow(authDialog);
-        }
-        #endregion Review Show
-
-        #region Prompt
-        [DllImport("__Internal")]
-        private static extern void PromptShowInternal();
-
-        public static void PromptShow()
-        {
-#if !UNITY_EDITOR
-            if (EnvironmentData.promptCanShow)
-                PromptShowInternal();
-#else
-            savesData.promptDone = true;
-            SaveProgress();
-
-            Instance.PromptDo?.Invoke();
-            PromptSuccessEvent?.Invoke();
-#endif
-        }
-        public void _PromptShow() => PromptShow();
-        #endregion Prompt
-
-        #region Sticky Ad
-        [DllImport("__Internal")]
-        private static extern void StickyAdActivityInternal(bool activity);
-
         public static void StickyAdActivity(bool activity)
         {
-            if (activity) Message("Sticky Ad Show");
-            else Message("Sticky Ad Hide");
-#if !UNITY_EDITOR
-            StickyAdActivityInternal(activity);
+#if StickyAdv_yg
+            YG2.StickyAdActivity(activity);
+#endif
+        }
+        public void _StickyAdActivity(bool activity)
+        {
+#if StickyAdv_yg
+            YG2.StickyAdActivity(activity);
+#endif
+        }
+        public static void OpenAuthDialog()
+        {
+#if Authorization_yg
+            YG2.OpenAuthDialog();
+#endif
+        }
+        public void _RequestAuth()
+        {
+#if Authorization_yg
+            YG2.GetAuth();
+#endif
+        }
+        public void _OpenAuthDialog()
+        {
+#if Authorization_yg
+            YG2.OpenAuthDialog();
+#endif
+        }
+        public void _RequesEnvirData()
+        {
+#if EnvirData_yg
+            YG2.GetEnvirData();
+#endif
+        }
+        public static void SwitchLanguage(string language)
+        {
+#if Localization_yg
+            YG2.SwitchLanguage(language);
+#endif
+        }
+        public void _LanguageRequest()
+        {
+#if Localization_yg
+            YG2.GetLanguage();
+#endif
+        }
+        public void _SwitchLanguage(string language)
+        {
+#if Localization_yg
+            YG2.SwitchLanguage(language);
 #endif
         }
 
-        public void _StickyAdActivity(bool activity) => StickyAdActivity(activity);
-        #endregion Sticky Ad
-
-
-        // Receiving messages
-
-        #region Fullscren Ad
-        public static Action OpenFullAdEvent;
-        public void OpenFullAd()
+#if Localization_yg
+        private void OnSwitchLang(string lang) => SwitchLangEvent?.Invoke(lang);
+#endif
+        public static void NewLeaderboardScores(string nameLB, int score)
         {
-            OpenFullscreenAd.Invoke();
-            OpenFullAdEvent?.Invoke();
-            nowFullAd = true;
-        }
-
-        public static Action CloseFullAdEvent;
-        public void CloseFullAd(string wasShown)
-        {
-            nowFullAd = false;
-            CloseFullscreenAd.Invoke();
-            CloseFullAdEvent?.Invoke();
-            timerShowAd = 0;
-#if !UNITY_EDITOR
-            if (wasShown == "true")
-            {
-                Message("Closed Ad Interstitial");
-            }
-            else
-            {
-                if (infoYG.adDisplayCalls == InfoYG.AdCallsMode.until)
-                {
-                    Message("Реклама не была показана. Ждём следующего запроса.");
-                    ResetTimerFullAd();
-                }
-                else Message("Реклама не была показана. Следующий запрос через: " + infoYG.fullscreenAdInterval);
-            }
+#if Leaderboards_yg
+            YG2.SetLeaderboard(nameLB, score);
 #endif
         }
-        public void CloseFullAd() => CloseFullAd("true");
-
-        public void ResetTimerFullAd()
+        public static void NewLBScoreTimeConvert(string nameLB, float secondsScore)
         {
-            timerShowAd = infoYG.fullscreenAdInterval;
-        }
-
-        public static Action ErrorFullAdEvent;
-        public void ErrorFullAd()
-        {
-            ErrorFullscreenAd.Invoke();
-            ErrorFullAdEvent?.Invoke();
-        }
-        #endregion Fullscren Ad
-
-        #region Rewarded Video
-        private float timeOnOpenRewardedAds;
-
-        public static Action OpenVideoEvent;
-        public void OpenVideo()
-        {
-            OpenVideoEvent?.Invoke();
-            OpenVideoAd.Invoke();
-            nowVideoAd = true;
-            timeOnOpenRewardedAds = Time.unscaledTime;
-        }
-
-        public static Action CloseVideoEvent;
-        public void CloseVideo()
-        {
-            nowVideoAd = false;
-
-            CloseVideoAd.Invoke();
-            CloseVideoEvent?.Invoke();
-
-            if (rewardAdResult == RewardAdResult.Success)
-            {
-                RewardVideoAd.Invoke();
-                RewardVideoEvent?.Invoke(lastRewardAdID);
-            }
-            else if (rewardAdResult == RewardAdResult.Error)
-            {
-                ErrorVideo();
-            }
-
-            rewardAdResult = RewardAdResult.None;
-        }
-
-        public static Action<int> RewardVideoEvent;
-        private enum RewardAdResult { None, Success, Error };
-        private static RewardAdResult rewardAdResult = RewardAdResult.None;
-        private static int lastRewardAdID;
-
-        public void RewardVideo(int id)
-        {
-            lastRewardAdID = id;
-#if UNITY_EDITOR
-            if (!Instance.infoYG.testErrorOfRewardedAdsInEditor)
-                timeOnOpenRewardedAds -= 3;
+#if Leaderboards_yg
+            YG2.SetLBTimeConvert(nameLB, secondsScore);
 #endif
-            rewardAdResult = RewardAdResult.None;
-
-            if (Time.unscaledTime > timeOnOpenRewardedAds + 2)
-            {
-                if (Instance.infoYG.rewardedAfterClosing)
-                {
-                    rewardAdResult = RewardAdResult.Success;
-                }
-                else
-                {
-                    RewardVideoAd.Invoke();
-                    RewardVideoEvent?.Invoke(id);
-                }
-            }
-            else
-            {
-                if (Instance.infoYG.rewardedAfterClosing)
-                    rewardAdResult = RewardAdResult.Error;
-                else
-                    ErrorVideo();
-            }
+        }
+        public static void BuyPayments(string id)
+        {
+#if Payments_yg
+            YG2.BuyPayments(id);
+#endif
+        }
+        public static void ConsumePurchases()
+        {
+#if Payments_yg
+            YG2.ConsumePurchases();
+#endif
+        }
+        public void _BuyPayments(string id)
+        {
+#if Payments_yg
+            YG2.BuyPayments(id);
+#endif
+        }
+        public void _ConsumePurchases()
+        {
+#if Payments_yg
+            YG2.ConsumePurchases();
+#endif
         }
 
-        public static Action ErrorVideoEvent;
-        public void ErrorVideo()
+#if Payments_yg
+        private void OnPurchaseSuccess(string id) => PurchaseSuccess?.Invoke();
+        private void OnPurchaseFailed(string id) => PurchaseFailed?.Invoke();
+#endif
+        public static void ResetSaveProgress()
         {
-            ErrorVideoAd.Invoke();
-            ErrorVideoEvent?.Invoke();
+#if Storage_yg
+            YG2.SetDefaultSaves();
+#endif
         }
-        #endregion Rewarded Video
-
-        #region Leaderboard
-        public static Action<LBData> onGetLeaderboard;
-
-        public void LeaderboardEntries(string data)
+        public static void SaveProgress()
         {
-            JsonLB jsonLB = JsonUtility.FromJson<JsonLB>(data);
-
-            LBData lbData = new LBData()
-            {
-                technoName = jsonLB.technoName,
-                isDefault = jsonLB.isDefault,
-                isInvertSortOrder = jsonLB.isInvertSortOrder,
-                decimalOffset = jsonLB.decimalOffset,
-                type = jsonLB.type,
-                entries = jsonLB.entries,
-                players = new LBPlayerData[jsonLB.names.Length],
-                thisPlayer = null
-            };
-
-            for (int i = 0; i < jsonLB.names.Length; i++)
-            {
-                lbData.players[i] = new LBPlayerData();
-                lbData.players[i].name = jsonLB.names[i];
-                lbData.players[i].rank = jsonLB.ranks[i];
-                lbData.players[i].score = jsonLB.scores[i];
-                lbData.players[i].photo = jsonLB.photos[i];
-                lbData.players[i].uniqueID = jsonLB.uniqueIDs[i];
-
-                if (jsonLB.uniqueIDs[i] == playerId)
-                {
-                    lbData.thisPlayer = new LBThisPlayerData
-                    {
-                        rank = jsonLB.ranks[i],
-                        score = jsonLB.scores[i]
-                    };
-                }
-            }
-
-            onGetLeaderboard?.Invoke(lbData);
+#if Storage_yg
+            YG2.SaveProgress();
+#endif
         }
-
-        public void InitializedLB()
+        public static void LoadProgress()
         {
-            LBData lb = new LBData()
-            {
-                entries = "initialized"
-            };
-            onGetLeaderboard?.Invoke(lb);
-            _initializedLB = true;
+#if Storage_yg
+            YGInsides.LoadProgress();
+#endif
         }
-        #endregion Leaderboard
-
-        #region Payments
-        public static Action GetPaymentsEvent;
-        public static Purchase[] purchases = new Purchase[0];
-
-        public void PaymentsEntries(string data)
+        public void _ResetSaveProgress()
         {
-#if !UNITY_EDITOR
-            JsonPayments paymentsData = JsonUtility.FromJson<JsonPayments>(data);
-            purchases = new Purchase[paymentsData.id.Length];
+#if Storage_yg
+            YG2.SetDefaultSaves();
+#endif
+        }
+        public void _SaveProgress()
+        {
+#if Storage_yg
+            YG2.SaveProgress();
+#endif
+        }
+        public void _LoadProgress()
+        {
+#if Storage_yg
+            YGInsides.LoadProgress();
+#endif
+        }
+        public static void SetFullscreen(bool fullscreen)
+        {
+#if Fullscreen_yg
+            YG2.SetFullscreen(fullscreen);
+#endif
+        }
+        public void _SetFullscreen(bool fullscreen)
+        {
+#if Fullscreen_yg
+            YG2.SetFullscreen(fullscreen);
+#endif
+        }
+        public static void OnURL_Yandex_DefineDomain(string url)
+        {
+#if OpenURL_yg
+            YG2.OnURLDefineDomain(url);
+#endif
+        }
+        public static void OnAnyURL(string url)
+        {
+#if OpenURL_yg
+            YG2.OnURL(url);
+#endif
+        }
+        public void _OnURL_Yandex_DefineDomain(string url)
+        {
+#if OpenURL_yg
+            YG2.OnURLDefineDomain(url);
+#endif
+        }
+        public void _OnAnyURL(string url)
+        {
+#if OpenURL_yg
+            YG2.OnURL(url);
+#endif
+        }
+        public void _ReviewShow(bool authDialog)
+        {
+#if Review_yg
+            YG2.ReviewShow();
+#endif
+        }
+#if Review_yg
+        private void OnReviewSent(bool b) => ReviewDo?.Invoke();
+#endif
+        public void _PromptShow()
+        {
+#if GameLabel_yg
+            YG2.GameLabelShowDialog();
+#endif
+        }
+#if GameLabel_yg
+        private void OnGameLabelSuccess() => PromptDo?.Invoke();
+        private void OnGameLabelFail() => PromptFail?.Invoke();
+#endif
+    }
+    public static class YandexMetrica
+    {
+        public static void Send(string eventName)
+        {
+#if Metrica_yg
+            YG2.MetricaSend(eventName);
+#endif
+        }
+        public static void Send(string eventName, Dictionary<string, string> eventParams)
+        {
+#if Metrica_yg
+            YG2.MetricaSend(eventName, eventParams);
+#endif
+        }
+    }
 
-            for (int i = 0; i < purchases.Length; i++)
-            {
-                purchases[i] = new Purchase();
-                purchases[i].id = paymentsData.id[i];
-                purchases[i].title = paymentsData.title[i];
-                purchases[i].description = paymentsData.description[i];
-                purchases[i].imageURI = paymentsData.imageURI[i];
-                purchases[i].priceValue = paymentsData.priceValue[i];
-                purchases[i].consumed = paymentsData.consumed[i];
-            }
+#if !Storage_yg
+    public partial class SavesYG { public int idSave; }
+#endif
+    public partial class SavesYG
+    {
+        public string language
+        {
+#if Localization_yg
+            get => YG2.lang;
 #else
-            purchases = Instance.infoYG.purshasesSimulation;
-#endif
-            GetPaymentsEvent?.Invoke();
-        }
-
-        public static Action<string> PurchaseSuccessEvent;
-        public void OnPurchaseSuccess(string id)
-        {
-            PurchaseByID(id).consumed = true;
-            PurchaseSuccess?.Invoke();
-            PurchaseSuccessEvent?.Invoke(id);
-        }
-
-        public static Action<string> PurchaseFailedEvent;
-        public void OnPurchaseFailed(string id)
-        {
-            PurchaseFailed?.Invoke();
-            PurchaseFailedEvent?.Invoke(id);
-        }
-        #endregion Payments
-
-        #region Review
-        public static Action<bool> ReviewSentEvent;
-        public void ReviewSent(string feedbackSent)
-        {
-            EnvironmentData.reviewCanShow = false;
-
-            bool sent = feedbackSent == "true" ? true : false;
-            ReviewSentEvent?.Invoke(sent);
-            if (sent) ReviewDo?.Invoke();
-        }
-        #endregion Review
-
-        #region Prompt
-        public static Action PromptSuccessEvent;
-        public static Action PromptFailEvent;
-        public void OnPromptSuccess()
-        {
-            savesData.promptDone = true;
-            SaveProgress();
-
-            PromptDo?.Invoke();
-            PromptSuccessEvent?.Invoke();
-            EnvironmentData.promptCanShow = false;
-        }
-
-        public void OnPromptFail()
-        {
-            PromptFail?.Invoke();
-            PromptFailEvent?.Invoke();
-            EnvironmentData.promptCanShow = false;
-        }
-        #endregion Prompt
-
-
-        // The rest
-
-        #region Update
-        public static float timerShowAd;
-#if !UNITY_EDITOR
-        static float timerSaveCloud = 62;
-#endif
-
-        private void Update()
-        {
-            // Таймер для обработки показа Fillscreen рекламы
-            timerShowAd += Time.unscaledDeltaTime;
-
-            // Таймер для облачных сохранений
-#if !UNITY_EDITOR
-            if (infoYG.saveCloud)
-                timerSaveCloud += Time.unscaledDeltaTime;
+            get => "ru";
 #endif
         }
-        #endregion Update
-
-        #region Json
-        public class JsonLB
-        {
-            public string technoName;
-            public bool isDefault;
-            public bool isInvertSortOrder;
-            public int decimalOffset;
-            public string type;
-            public string entries;
-            public int[] ranks;
-            public string[] photos;
-            public string[] names;
-            public int[] scores;
-            public string[] uniqueIDs;
-        }
-
-        public class JsonPayments
-        {
-            public string[] id;
-            public string[] title;
-            public string[] description;
-            public string[] imageURI;
-            public string[] priceValue;
-            public bool[] consumed;
-        }
-        #endregion Json
     }
 }
+
+#if !Leaderboards_yg
+namespace YG.Utils.LB
+{
+    public static class LBMethods
+    {
+        public static string TimeTypeConvertStatic(int value)
+        {
+            return string.Empty;
+        }
+    }
+}
+#endif

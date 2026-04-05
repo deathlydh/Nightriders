@@ -1,11 +1,11 @@
 using UnityEngine;
 using YG;
 using UnityEngine.UI;
-
+using PlayerPrefs = RedefineYG.PlayerPrefs;
 
 public class CoinText : MonoBehaviour
 {
-    public Text coinText;  // <-- ��������� ����� ��������� ����
+    public Text coinText;  // <-- Текстовое поле для монет
 
     public int currentCoins = 0;
     [SerializeField] private Button FirstButtonReward;
@@ -20,19 +20,24 @@ public class CoinText : MonoBehaviour
 
         currentCoins = PlayerPrefs.GetInt("SavedPoints", 0);
         UpdateCoins(currentCoins);
-        YandexGame.FullscreenShow();
+        
+        // Показ межстраничной рекламы при загрузке 
+        YG2.InterstitialAdvShow();
+        
         FirstButtonReward.onClick.AddListener(delegate { ExampleOpenRewardAd(1); });
         
-        if (YandexGame.SDKEnabled)
+        if (YG2.isSDKEnabled)
         {
             LoadSaveCloud();
         }
     }
+
     public void LoadSaveCloud()
     {
         if (coinText != null)
         {
-            coinText.text = YandexGame.savesData.coins.ToString(); 
+            // Здесь мы закомментировали savesData, так как мы ждем генерации модуля Storage от YG2
+            // coinText.text = YG2.saves.coins.ToString(); 
         }
         else
         {
@@ -70,31 +75,35 @@ public class CoinText : MonoBehaviour
 
     private void ExampleOpenRewardAd(int id)
     {
-        YandexGame.RewVideoShow(id);
+        // Вызов встроенной рекламы YG2
+        YG2.RewardedAdvShow(id.ToString());
     }
 
     private void OnEnable()
     {
-        YandexGame.RewardVideoEvent += Rewarded;
-        YandexGame.GetDataEvent += LoadSaveCloud;
+        YG2.onRewardAdv += RewardedYG2;
+        YG2.onGetSDKData += LoadSaveCloud;
     }
 
     private void OnDisable()
     {
-        YandexGame.RewardVideoEvent -= Rewarded;
-        YandexGame.GetDataEvent -= LoadSaveCloud;
+        YG2.onRewardAdv -= RewardedYG2;
+        YG2.onGetSDKData -= LoadSaveCloud;
+    }
+
+    private void RewardedYG2(string idString)
+    {
+        // Адаптер для вызова Reward метода старого плагина
+        if (int.TryParse(idString, out int id))
+        {
+            Rewarded(id);
+        }
     }
 
     private void MySave()
     {
-        if (YandexGame.savesData != null)
-        {
-            YandexGame.savesData.coins = currentCoins;
-            YandexGame.SaveProgress();
-        }
-        else
-        {
-            Debug.LogError("YandexGame.savesData is null. Unable to save progress.");
-        }
+        // Пока мы сохраняем локально, но тут будет облако после сборки Storage
+        // YG2.saves.coins = currentCoins;
+        YG2.SaveProgress();
     }
 }
