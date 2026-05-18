@@ -1,44 +1,41 @@
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.Serialization;
 using YG;
 using PlayerPrefs = RedefineYG.PlayerPrefs;
 
 public class ShopButton : MonoBehaviour
 {
-    public int carPrice = 100; // Цена машинки
+    [FormerlySerializedAs("carPrice")]
+    public int price = 100; // Цена машинки
     public Button buyButton; // Кнопка покупки
     public Text statusText; // Текстовое поле для вывода статуса покупки
     public GameObject cars; // Массив доступных машинок
-    public int CarIndex = 0;
+    [FormerlySerializedAs("CarIndex")]
+    public int carIndex = 0;
 
-    private ShopManager manager;
-    private CoinText coinText; // Ссылка на скрипт CoinText
+    private ShopManager shopManager;
 
     private void Start()
     {
         buyButton.onClick.AddListener(BuyCar);
 
-        // Получение ссылки на скрипт CoinText
-        coinText = FindObjectOfType<CoinText>();
-
-        if (coinText == null)
+        if (YandexGame.savesData.unlockedCars == null || YandexGame.savesData.unlockedCars.Length == 0)
         {
-            Debug.LogError("CoinText script not found in the scene!");
-            return;
+            YandexGame.savesData.unlockedCars = new bool[50];
         }
-
-        PlayerPrefs.SetInt("CarBought_" + 0, 1);
+        YandexGame.savesData.unlockedCars[0] = true;
         UpdateInfo();
     }
 
-    public void SetManager(ShopManager shopManager)
+    public void SetManager(ShopManager manager)
     {
-        manager = shopManager;
+        shopManager = manager;
     }
 
     public void SetCarIndex(int newIndex)
     {
-        CarIndex = newIndex;
+        carIndex = newIndex;
         UpdateInfo();
     }
 
@@ -46,17 +43,17 @@ public class ShopButton : MonoBehaviour
     {
         int currentCarIndex = PlayerPrefs.GetInt("CurrentCar", 0);
 
-        if (currentCarIndex == CarIndex)
+        if (currentCarIndex == carIndex)
         {
             statusText.text = GetLocalizedString("Selected", "Выбрано", "Seçildi");
         }
-        else if (PlayerPrefs.GetInt("CarBought_" + CarIndex, 0) == 1)
+        else if (YandexGame.savesData.unlockedCars != null && YandexGame.savesData.unlockedCars.Length > carIndex && YandexGame.savesData.unlockedCars[carIndex])
         {
             statusText.text = GetLocalizedString("Purchased", "Куплено", "Satın Alındı");
         }
         else
         {
-            string priceText = GetLocalizedString("Price: ", "Цена: ", "Fiyat: ") + carPrice + GetLocalizedString(" coins", " монет", " madeni para");
+            string priceText = GetLocalizedString("Price: ", "Цена: ", "Fiyat: ") + price + GetLocalizedString(" coins", " монет", " madeni para");
             statusText.text = priceText;
         }
     }
@@ -65,7 +62,6 @@ public class ShopButton : MonoBehaviour
     {
         string localizedText = defaultText;
 
-        // В PluginYG2 используем YG2.envir.language 
         if (YG2.envir.language == "ru")
         {
             localizedText = russianText;
@@ -80,49 +76,49 @@ public class ShopButton : MonoBehaviour
 
     public void BuyCar()
     {
-        if (coinText != null)
+        bool isBought = YandexGame.savesData.unlockedCars != null && YandexGame.savesData.unlockedCars.Length > carIndex && YandexGame.savesData.unlockedCars[carIndex];
+
+        if (!isBought)
         {
-            int money = coinText.currentCoins; // Получаем количество монет из CoinText
-
-            if (PlayerPrefs.GetInt("CarBought_" + CarIndex, 0) != 1)
+            if (YandexGame.savesData.money >= price)
             {
-                if (money >= carPrice)
+                YandexGame.savesData.money -= price;
+
+                if (YandexGame.savesData.unlockedCars == null || YandexGame.savesData.unlockedCars.Length <= carIndex)
                 {
-                    money -= carPrice;
-                    coinText.AddMoney(-carPrice); // Обновляем количество монет в CoinText, вычитая стоимость машины
-                    PlayerPrefs.SetInt("CarBought_" + CarIndex, 1);
-
-                    // Установка машины как выбранной, если только что куплена
-                    PlayerPrefs.SetInt("CurrentCar", CarIndex);
-
-                    // Обновляем информацию о кнопке
-                    UpdateInfo();
-
-                    if (manager != null)
+                    bool[] newArr = new bool[Mathf.Max(50, carIndex + 1)];
+                    if (YandexGame.savesData.unlockedCars != null)
                     {
-                        manager.UpdateInfoButton();
+                        YandexGame.savesData.unlockedCars.CopyTo(newArr, 0);
                     }
+                    YandexGame.savesData.unlockedCars = newArr;
                 }
-                else
+
+                YandexGame.savesData.unlockedCars[carIndex] = true;
+                PlayerPrefs.SetInt("CurrentCar", carIndex);
+                YandexGame.SaveProgress();
+                UpdateInfo();
+
+                if (shopManager != null)
                 {
-                    Debug.Log("Не хватает денег");
+                    shopManager.UpdateInfoButton();
                 }
             }
             else
             {
-                Debug.Log("Машина уже куплена, назначить основной");
-                PlayerPrefs.SetInt("CurrentCar", CarIndex);
-                UpdateInfo();
-
-                if (manager != null)
-                {
-                    manager.UpdateInfoButton();
-                }
+                Debug.Log("Не хватает денег");
             }
         }
         else
         {
-            Debug.LogError("CoinText script reference is missing!");
+            Debug.Log("Машина уже куплена, назначить основной");
+            PlayerPrefs.SetInt("CurrentCar", carIndex);
+            UpdateInfo();
+
+            if (shopManager != null)
+            {
+                shopManager.UpdateInfoButton();
+            }
         }
     }
 }
