@@ -3,9 +3,9 @@ using UnityEngine;
 public class CarEffectsAudio : MonoBehaviour
 {
     [Header("Dependencies")]
-    public CarDriftController driftController;
-    public CarInputHandler inputHandler;
-    public Rigidbody refRb;
+    private CarDriftController driftController;
+    private CarInputHandler inputHandler;
+    private Rigidbody refRb;
 
     [Header("Particle Systems")]
     public ParticleSystem RLWParticleSystem;
@@ -23,6 +23,10 @@ public class CarEffectsAudio : MonoBehaviour
 
     void Start()
     {
+        driftController = GetComponent<CarDriftController>();
+        inputHandler = GetComponent<CarInputHandler>();
+        refRb = GetComponent<Rigidbody>();
+
         if (carEngineSound != null)
             initialEnginePitch = carEngineSound.pitch;
     }

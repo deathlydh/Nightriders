@@ -857,7 +857,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CarEngine
   config: {fileID: 11400000, guid: ee07dc234d72796418225699258ab7fb, type: 2}
-  inputHandler: {fileID: 3319285820123304127}
   carSpeedVariable: {fileID: 11400000, guid: 6fd6071175667044d81e157a8456825b, type: 2}
   frontLeftCollider: {fileID: 4295254468296667888}
   frontRightCollider: {fileID: 4938556652120888595}
@@ -879,9 +878,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 92510f45789ea5f4199697845845357d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CarDriftController
-  config: {fileID: 11400000, guid: ee07dc234d72796418225699258ab7fb, type: 2}
-  inputHandler: {fileID: 3319285820123304127}
-  carEngine: {fileID: 7420070564884974755}
 --- !u!114 &1439488165030281927
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -894,11 +890,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1bd1df0ce042bfb4baa0e2232d0f5cf8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CarPointsManager
-  driftController: {fileID: 8696404184082070121}
-  config: {fileID: 11400000, guid: ee07dc234d72796418225699258ab7fb, type: 2}
   driftPointsVariable: {fileID: 11400000, guid: aff173dc7e9cd0648a8b8f0addfc4aa4, type: 2}
   savedPointsVariable: {fileID: 11400000, guid: 1b32a5325fce9bd4ab692075a2f40c55, type: 2}
   crashPointsVariable: {fileID: 11400000, guid: 04949ce1f7a1d3d4095e8b82faa2231e, type: 2}
+  comboMultiplierVariable: {fileID: 0}
 --- !u!114 &6042731088111111942
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -911,9 +906,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a61011e4964bc2a47bdff2bd42bb9fba, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CarEffectsAudio
-  driftController: {fileID: 8696404184082070121}
-  inputHandler: {fileID: 3319285820123304127}
-  refRb: {fileID: 4635585284266222466}
   RLWParticleSystem: {fileID: 7587360802368884585}
   RRWParticleSystem: {fileID: 5078554678797281513}
   RLWTireSkid: {fileID: 481707728902162628}

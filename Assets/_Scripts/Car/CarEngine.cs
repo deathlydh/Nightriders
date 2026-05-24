@@ -4,9 +4,11 @@ using UnityEngine;
 public class CarEngine : MonoBehaviour
 {
     [Header("Dependencies")]
+    [Tooltip("Drag the CarConfigSO for this specific car here")]
     public CarConfigSO config;
-    public CarInputHandler inputHandler;
     public FloatVariable carSpeedVariable;
+    
+    private CarInputHandler inputHandler;
 
     [Header("Wheels")]
     public WheelCollider frontLeftCollider, frontRightCollider, rearLeftCollider, rearRightCollider;
@@ -19,10 +21,14 @@ public class CarEngine : MonoBehaviour
     void Start()
     {
         rb = GetComponent<Rigidbody>();
+        inputHandler = GetComponent<CarInputHandler>();
         driftController = GetComponent<CarDriftController>();
         
         // Custom center of mass helps with arcade physics
         rb.centerOfMass = new Vector3(0, -0.5f, 0); 
+        
+        if (inputHandler == null) Debug.LogError("CarEngine: CarInputHandler not found on " + name);
+        if (config == null) Debug.LogError("CarEngine: Config not assigned on " + name);
     }
 
     void Update()
@@ -36,6 +42,7 @@ public class CarEngine : MonoBehaviour
         HandleMotor();
         HandleSteering();
         ApplyArcadeFriction();
+        ApplyArcadeRotation(); // New: direct torque assistance
     }
 
     private void CalculateSpeed()
@@ -76,10 +83,14 @@ public class CarEngine : MonoBehaviour
             rearRightCollider.motorTorque = 0;
         }
 
-        // Simple deceleration if no throttle is applied
+        // Arcade Deceleration: Brake hard if no throttle is applied
         if (Mathf.Abs(inputHandler.Throttle) < 0.05f && Mathf.Abs(currentSpeedKMH) > 1f)
         {
-            ApplyBrakes(config.brakeForce / 2f); // Decelerate gently
+            // Use config.brakeForce directly for fast stopping, multiplied by a factor
+            ApplyBrakes(config.brakeForce * config.decelerationMultiplier * 2f); 
+            
+            // Physical drag to ensure it stops "snappy"
+            rb.linearVelocity = Vector3.Lerp(rb.linearVelocity, Vector3.zero, Time.fixedDeltaTime * config.decelerationMultiplier);
         }
         
         // Active braking
@@ -129,24 +140,55 @@ public class CarEngine : MonoBehaviour
 
     private void ApplyArcadeFriction()
     {
-        // Add extra gravity for a heavy arcade feel (Physics.gravity is already negative)
+        // Add extra gravity for a heavy arcade feel
         rb.AddForce(Physics.gravity * (config.customGravityMultiplier - 1f) * rb.mass, ForceMode.Force);
 
-        // Anti-ice mechanics: we kill the lateral velocity when not drifting
+        bool isDrifting = driftController != null && driftController.IsDrifting;
+        float steeringInput = Mathf.Abs(inputHandler.Steering);
+        
+        // Dynamic grip: sticky when straight, slippery when steering hard/drifting
+        float currentGrip = isDrifting ? 0 : config.lateralGripForce * (1f - (steeringInput * 0.5f));
+
+        if (currentGrip > 0 && Mathf.Abs(currentSpeedKMH) > 2f)
+        {
+            Vector3 sideVelocity = transform.right * Vector3.Dot(rb.linearVelocity, transform.right);
+            rb.AddForce(-sideVelocity * currentGrip * rb.mass, ForceMode.Force);
+        }
+    }
+
+    private void ApplyArcadeRotation()
+    {
+        float steeringInput = inputHandler.Steering;
         bool isDrifting = driftController != null && driftController.IsDrifting;
         
-        // Dynamic grip: if player is steering hard, reduce lateral grip to allow weight transfer
-        float steeringInput = Mathf.Abs(inputHandler.Steering);
-        float currentGrip = isDrifting ? 0 : config.lateralGripForce * (1f - (steeringInput * 0.7f));
+        // 1. Direct Steering Torque (snappy rotation even without gas)
+        // Multiplied by speed factor so it's not too crazy at standstill
+        float speedFactor = Mathf.Clamp01(rb.linearVelocity.magnitude / 5f);
+        float rotationTorque = steeringInput * config.steeringTorque * speedFactor * rb.mass;
+        rb.AddTorque(Vector3.up * rotationTorque, ForceMode.Force);
 
-        if (currentGrip > 0 && Mathf.Abs(currentSpeedKMH) > 5f)
+        // 2. Stability Assist (ESP)
+        // If we are spinning too fast without intent, damp the rotation
+        float currentAngularVel = rb.angularVelocity.y;
+        if (Mathf.Abs(currentAngularVel) > 0.1f)
         {
-            Vector3 flatVelocity = new Vector3(rb.linearVelocity.x, 0, rb.linearVelocity.z);
-            Vector3 right = transform.right;
-            float driftSpeed = Vector3.Dot(flatVelocity, right);
-            
-            // Arcade grip counter-force
-            rb.AddForce(-right * driftSpeed * currentGrip * rb.mass, ForceMode.Force);
+            // If turning away from intent OR over-rotating
+            bool isOverRotating = Mathf.Abs(currentAngularVel) > config.maxAngularVelocity;
+            bool isCounterSteering = Mathf.Sign(currentAngularVel) != Mathf.Sign(steeringInput);
+
+            if (isOverRotating || (isCounterSteering && !isDrifting))
+            {
+                float dampingForce = isOverRotating ? config.stabilityAssist * 2f : config.stabilityAssist;
+                rb.AddTorque(Vector3.up * -currentAngularVel * dampingForce * rb.mass, ForceMode.Force);
+            }
+        }
+
+        // 3. Hard Angular Limit
+        if (Mathf.Abs(rb.angularVelocity.y) > config.maxAngularVelocity * 1.5f)
+        {
+            Vector3 limitedAV = rb.angularVelocity;
+            limitedAV.y = Mathf.Sign(rb.angularVelocity.y) * config.maxAngularVelocity * 1.5f;
+            rb.angularVelocity = limitedAV;
         }
     }
 

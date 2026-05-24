@@ -4,8 +4,8 @@ using UnityEngine;
 public class CarConfigSO : ScriptableObject
 {
     [Header("Speed & Acceleration")]
-    public float maxSpeed = 90f;
-    public float maxReverseSpeed = 45f;
+    public float maxSpeed = 65f;
+    public float maxReverseSpeed = 30f;
     public float accelerationMultiplier = 2f;
     public float boostMultiplier = 2f; // For drift boost / nitro
     public float decelerationMultiplier = 2f;
@@ -20,7 +20,13 @@ public class CarConfigSO : ScriptableObject
     public float handbrakeDriftMultiplier = 5f;
 
     [Header("Arcade Physics (Game Designer Tweaks)")]
-    // Here we define parameters to make the car feel snappy, not like on ice
+    [Tooltip("Direct torque for snappy rotation (replaces wheel friction dependence)")]
+    public float steeringTorque = 5f;
+    [Tooltip("Rotation limit to prevent uncontrollable spinning")]
+    public float maxAngularVelocity = 3f;
+    [Tooltip("ESP: Counter-force to stop over-rotation automatically")]
+    public float stabilityAssist = 1.5f;
+
     [Tooltip("How strongly the car snaps back into alignment when drifting finishes")]
     public float driftSnapForce = 15f; 
     [Tooltip("Lateral counter-force to prevent ice sliding during normal drive")]
@@ -31,4 +37,10 @@ public class CarConfigSO : ScriptableObject
     [Header("Points System")]
     public float pointsPerSecondDrifting = 5f;
     public int pointsOnCrash = 100;
+
+    [Header("Combo System")]
+    public float comboMultiplierMax = 5f;
+    public float comboExpirationTime = 2.0f;
+    public float comboGrowthRate = 0.1f; // Per second drifting
+
 }

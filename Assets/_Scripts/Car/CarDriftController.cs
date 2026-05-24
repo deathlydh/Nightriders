@@ -3,9 +3,8 @@ using UnityEngine;
 [RequireComponent(typeof(Rigidbody))]
 public class CarDriftController : MonoBehaviour
 {
-    [Header("Dependencies")]
-    public CarConfigSO config;
-    public CarInputHandler inputHandler;
+    private CarConfigSO config;
+    private CarInputHandler inputHandler;
     private CarEngine carEngine;
 
     public bool IsDrifting { get; private set; }
@@ -21,9 +20,17 @@ public class CarDriftController : MonoBehaviour
     {
         rb = GetComponent<Rigidbody>();
         carEngine = GetComponent<CarEngine>();
+        inputHandler = GetComponent<CarInputHandler>();
         
         if (carEngine != null)
+        {
+            config = carEngine.config;
             SaveDefaultFriction();
+        }
+        else
+        {
+            Debug.LogError("CarDriftController: CarEngine not found on " + name);
+        }
     }
 
     private void SaveDefaultFriction()
@@ -51,8 +58,8 @@ public class CarDriftController : MonoBehaviour
 
         if (isHandbrake || isSlipping)
         {
-            ApplyDriftFriction(isHandbrake ? config.handbrakeDriftMultiplier : config.handbrakeDriftMultiplier * 0.6f);
-            IsDrifting = Mathf.Abs(sideSlip) > 10f; // Confirm drifting state
+            ApplyDriftFriction(config.handbrakeDriftMultiplier);
+            IsDrifting = Mathf.Abs(sideSlip) > 12f; // Confirm drifting state
         }
         else
         {
@@ -98,9 +105,8 @@ public class CarDriftController : MonoBehaviour
 
     private void SetFrictionMultiplier(float multiplier)
     {
-        // For WheelColliders, reducing 'extremumSlip' or 'stiffness' is key
-        // We use multiplier to scale the stiffness to allow the car to slide sideways
-        float stiffness = Mathf.Lerp(1.0f, 0.35f, driftingAxis * multiplier / config.handbrakeDriftMultiplier);
+        // Stable arcade drift stiffness (range 0.4 - 1.0)
+        float stiffness = Mathf.Lerp(1.0f, 0.45f, driftingAxis);
         
         FLwheelFriction.stiffness = stiffness;
         carEngine.frontLeftCollider.sidewaysFriction = FLwheelFriction;

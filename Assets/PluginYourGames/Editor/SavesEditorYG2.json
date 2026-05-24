@@ -5,11 +5,15 @@
     "floatValues": [],
     "intKeys": [
         "CarBought_0",
-        "SavedPoints"
+        "SavedPoints",
+        "CurrentCar",
+        "CarBought_1"
     ],
     "intValues": [
         1,
-        47
+        2746,
+        0,
+        1
     ],
     "intExample": 5,
     "strExample": "Hello!",
@@ -19,5 +23,5 @@
         false,
         false
     ],
-    "idSave": 22
+    "idSave": 148
 }

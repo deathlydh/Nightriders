@@ -1,4 +1,6 @@
 using UnityEngine;
+using YG;
+
 
 public class CarInputHandler : MonoBehaviour
 {
@@ -15,6 +17,37 @@ public class CarInputHandler : MonoBehaviour
     public bool IsHandbrakePressed { get; private set; }
     public bool IsBoosting { get; private set; }
 
+    void Start()
+    {
+        // Auto-detect mobile platform using Yandex Games SDK
+        if (YG2.envir.isMobile)
+        {
+            useTouchControls = true;
+            Debug.Log("CarInputHandler: Mobile detected. Enabling touch controls.");
+            
+            // Attempt to auto-find buttons if not assigned in inspector
+            if (!TouchInputsValid())
+            {
+                TryFindTouchButtons();
+            }
+        }
+    }
+
+    private void TryFindTouchButtons()
+    {
+        // Search for buttons by specific names in the scene if they are not manually assigned
+        PrometeoTouchInput[] allTouchInputs = FindObjectsByType<PrometeoTouchInput>(FindObjectsSortMode.None);
+        foreach (var input in allTouchInputs)
+        {
+            string name = input.gameObject.name.ToLower();
+            if (name.Contains("gas") || name.Contains("throttle")) throttlePTI = input;
+            else if (name.Contains("reverse") || name.Contains("brake")) reversePTI = input;
+            else if (name.Contains("left")) turnLeftPTI = input;
+            else if (name.Contains("right")) turnRightPTI = input;
+            else if (name.Contains("handbrake")) handbrakePTI = input;
+        }
+    }
+
     void Update()
     {
         if (useTouchControls && TouchInputsValid())
@@ -26,6 +59,7 @@ public class CarInputHandler : MonoBehaviour
             HandleKeyboardInput();
         }
     }
+
 
     private bool TouchInputsValid()
     {
